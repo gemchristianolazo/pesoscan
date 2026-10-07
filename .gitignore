@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Training backup and root-level model copy
+*.pt
+/pesoscanV1.tflite
+
+# Flutter generated files
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.pub-cache/
+app/.pub/
+app/coverage/
+
+# Local Android configuration
+app/android/local.properties
+app/android/.gradle/
+app/android/.cxx/
+app/android/app/debug/
+app/android/app/profile/
+app/android/app/release/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Assistant-only context
+AGENT_CONTEXT.md
