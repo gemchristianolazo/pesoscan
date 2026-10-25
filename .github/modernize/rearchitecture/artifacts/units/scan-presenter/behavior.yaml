@@ -1,0 +1,10 @@
+unit: scan-presenter
+current_source: app/lib/main.dart
+current_symbols: [_buildBody, _TotalBanner, _FrameWithOverlay, _DetectionPainter]
+inputs: [scan_state, user_actions, theme]
+outputs: [camera_view, image_view, OBB_overlay, summary, empty_and_error_states]
+behavior:
+  - Show a clear loading state until the model is ready.
+  - Draw normalized OBB polygons and confidence labels.
+  - Show total and denomination breakdown for live and still results.
+  - Offer contextual capture, retake, rescan, gallery, and save actions.

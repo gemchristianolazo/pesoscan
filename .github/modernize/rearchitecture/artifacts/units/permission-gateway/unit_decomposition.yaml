@@ -1,0 +1,8 @@
+unit: permission-gateway
+commit: false
+target_files:
+  - app/lib/core/permissions/permission_gateway.dart
+  - app/lib/core/permissions/permission_handler_gateway.dart
+preserve:
+  - camera permission before live/capture use
+  - photo/storage permission before picker and gallery save

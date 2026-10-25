@@ -1,0 +1,10 @@
+unit: app-shell
+current_source: app/lib/main.dart
+current_symbols: [PesoScanApp]
+inputs: [application_start]
+outputs: [scan_home_route, material_theme]
+behavior:
+  - Configure Material 3 and the PesoScan title.
+  - Mount the scan workflow as the initial route.
+risks:
+  - Theme values are currently embedded in the root widget.

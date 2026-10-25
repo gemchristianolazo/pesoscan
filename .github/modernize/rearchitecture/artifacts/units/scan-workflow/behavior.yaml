@@ -1,0 +1,10 @@
+unit: scan-workflow
+current_source: app/lib/main.dart
+current_symbols: [_ScanHomeState]
+inputs: [camera_frame, gallery_image, navigation_action, model_status]
+outputs: [scan_state, capture_action, rescan_action, retake_action, export_action]
+behavior:
+  - Start model and camera preparation on screen initialization.
+  - Maintain live results separately from still-image results.
+  - Coordinate capture, gallery selection, retake, and scan-again transitions.
+  - Surface failures through user-visible messages.

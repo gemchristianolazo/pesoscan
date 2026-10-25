@@ -1,0 +1,10 @@
+unit: money-calculator
+commit: false
+target_files:
+  - app/lib/core/money/denomination.dart
+  - app/lib/core/money/money_calculator.dart
+tests:
+  - one_detection_per_class
+  - mixed_bills_and_coins
+  - fractional_coin_precision
+  - unknown_class_rejection

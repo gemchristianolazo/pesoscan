@@ -1,0 +1,9 @@
+unit: money-calculator
+external_bindings: []
+internal_bindings:
+  - model-catalog
+  - inference-adapter
+recommended_types:
+  - Denomination
+  - MoneySummary
+  - Detection

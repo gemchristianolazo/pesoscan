@@ -1,0 +1,59 @@
+version: 1
+contracts:
+  model_manifest:
+    required:
+      - id
+      - display_name
+      - asset_path
+      - task
+      - input_width
+      - input_height
+      - classes
+    fields:
+      id: string
+      display_name: string
+      asset_path: string
+      task: obb
+      input_width: integer
+      input_height: integer
+      classes:
+        type: map
+        value: denomination_descriptor
+      confidence_threshold: number
+      model_version: string
+  denomination_descriptor:
+    fields:
+      label: string
+      value: number
+      currency: PHP
+      kind: bill_or_coin
+  detection:
+    fields:
+      class_id: integer
+      class_name: string
+      confidence: number
+      normalized_box: rectangle_0_to_1
+      obb_points_normalized: list_of_points_or_null
+      denomination: denomination_descriptor
+  scan_state:
+    variants:
+      - initializing
+      - ready
+      - scanning
+      - processing
+      - results
+      - no_detections
+      - permission_denied
+      - model_error
+      - inference_error
+    payload:
+      detections: list_of_detection
+      total: number
+      source: live_or_capture_or_gallery
+      model_id: string
+  export_request:
+    fields:
+      annotated_image: bytes
+      total: number
+      model_id: string
+      created_at: iso8601

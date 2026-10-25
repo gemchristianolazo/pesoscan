@@ -9,11 +9,13 @@ network API for inference.
 
 ```text
 pesoscan/
-├── pesoscanV1.pt                         # Original PyTorch model (backup)
-├── pesoscanV1.tflite                     # Exported LiteRT/TFLite model
+├── pesoscan.pt                           # Current PyTorch training/export source
+├── pesoscan_w8a32.tflite                 # Current exported LiteRT/TFLite model
 └── app/
-    ├── assets/models/pesoscanV1.tflite   # Model packaged into the app
-    ├── lib/main.dart                     # App UI, inference, totals, export
+    ├── assets/models/catalog.json        # Active model and denomination metadata
+    ├── assets/models/pesoscan-v2/        # Current packaged model
+    ├── lib/core/model_catalog/           # Manifest loading and validation
+    ├── lib/main.dart                     # Scan UI and workflow composition
     ├── android/                          # Android project and permissions
     ├── pubspec.yaml                      # Flutter dependencies and assets
     └── test/widget_test.dart              # Widget smoke test
@@ -35,17 +37,19 @@ this project.
 
 ## Model requirements
 
-The packaged model is `assets/models/pesoscanV1.tflite`. It is an OBB model
+The active model is selected in `assets/models/catalog.json`. The packaged
+PesoScan model is `assets/models/pesoscan-v2/model.tflite`, copied from
+`pesoscan_w8a32.tflite`. It is an OBB model
 with the following expected characteristics:
 
 - Input: `640 x 640 x 3`, RGB, BCHW
 - Output: raw OBB detections
 - Model task: oriented bounding box detection
-- Model path in Dart: `assets/models/pesoscanV1.tflite`
+- Model path in the manifest: `assets/models/pesoscan-v2/model.tflite`
 
-Do not replace the model with a model that has different class indices without
-also updating the `_values` map in `lib/main.dart`. The current class-to-value
-mapping is:
+Do not replace a model without updating its manifest. Denomination values are
+not hardcoded in the screen; they are read from the active model entry in
+`assets/models/catalog.json`. The current class-to-value mapping is:
 
 | Class | Value |
 | --- | ---: |
@@ -62,12 +66,27 @@ mapping is:
 | `20` | ₱20.00 |
 
 The model is already present in the repository at
-`app/assets/models/pesoscanV1.tflite`. If it is missing in a new checkout,
-copy it before running Flutter:
+`app/assets/models/pesoscan-v2/model.tflite`. If it is missing in a new
+checkout, copy it before running Flutter:
 
 ```powershell
-Copy-Item .\pesoscanV1.tflite .\app\assets\models\pesoscanV1.tflite -Force
+Copy-Item .\pesoscan_w8a32.tflite .\app\assets\models\pesoscan-v2\model.tflite -Force
 ```
+
+### Adding a new model
+
+1. Create a new directory under `app/assets/models`, such as
+   `app/assets/models/pesoscan-v2`.
+2. Place the exported `.tflite` file there and name it `model.tflite`.
+3. Add a model object to `app/assets/models/catalog.json`.
+4. Set `activeModelId` to the new model ID.
+5. Register the new model path in `app/pubspec.yaml`.
+6. Run `flutter pub get`, `flutter analyze`, and `flutter test`.
+
+The replacement model must currently use oriented bounding boxes (`obb`) and
+provide normalized OBB points compatible with `ultralytics_yolo`. Every class
+must have a denomination entry in the manifest. Flutter assets are packaged at
+build time, so a rebuilt APK is required after changing the model.
 
 ## Install dependencies
 
@@ -142,7 +161,8 @@ tools executable.
 
 The Live tab opens the camera and runs continuous OBB inference. Each detected
 item is drawn as a rotated polygon with its class name and confidence. The
-total and denomination breakdown update as detections change.
+total and detected item count update as detections change. Use **View details**
+in the summary card when you need the denomination breakdown.
 
 ### Capture
 
@@ -151,12 +171,31 @@ inference. The result can be:
 
 - **Retake**: return to the live camera
 - **Scan Again**: run inference again on the same frame
+- **Add to Total**: add the current scan's value to the running total and
+  immediately continue with another scan
 - **Save to Gallery**: export the annotated result
+
+### Running total
+
+The running total lets you scan money across multiple images. After each
+capture or gallery scan:
+
+1. Review the current scan value.
+2. Choose **Add to Total** to add it to the accumulated amount.
+3. The app returns to live scanning so you can capture another image.
+4. Repeat until all bills and coins have been scanned.
+
+The current scan and running total are shown separately. A scan can only be
+added once until it is rescanned. Use the reset icon beside **Running total**
+to clear the accumulated amount and begin a new count. The running total is saved locally on the device and restored when the app
+opens again. No account or network connection is required. Resetting it is
+explicit.
 
 ### Gallery
 
 Choose an existing image from the device gallery. The app runs inference once
-and displays the detections, total, breakdown, and save action.
+and displays the detections, total, and save action. Denomination details are
+hidden by default and can be expanded with **View details**.
 
 ### Export
 
@@ -199,13 +238,12 @@ flutter test
 
 ## Making changes safely
 
-- Keep the model asset path in `pubspec.yaml` and `_modelPath` in
-  `lib/main.dart` synchronized.
+- Keep every model asset path in `pubspec.yaml` and `catalog.json` synchronized.
 - Keep `YOLOTask.obb` when using this model. Changing it to ordinary detection
   can remove the rotation information needed by the overlay.
 - Use `obbPointsNormalized` for rotated overlays. Do not replace it with an
   axis-aligned rectangle when OBB points are available.
-- Update the `_values` map and this README together when adding, removing, or
+- Update the model manifest and this README together when adding, removing, or
   renaming denominations.
 - Keep inference local unless the project requirements explicitly change.
 - Request permissions before accessing the camera, gallery, or save API.
@@ -229,13 +267,33 @@ Set-Location .\app
 flutter pub get
 ```
 
-### The model cannot be loaded
+### Gradle daemon crashes or disappears during release builds
 
-Confirm the file exists and that the asset registration is present:
+On computers with limited RAM, Gradle can fail with
+`insufficient memory for the Java Runtime Environment` or
+`Gradle build daemon disappeared unexpectedly`. The project uses a conservative
+Gradle heap setting in `app/android/gradle.properties`. Close memory-heavy
+applications and retry:
 
 ```powershell
-Test-Path .\assets\models\pesoscanV1.tflite
-Select-String -Path .\pubspec.yaml -Pattern "assets/models/pesoscanV1.tflite"
+Set-Location .\app
+flutter clean
+flutter pub get
+flutter build apk --release
+```
+
+If the setting was changed locally, keep `org.gradle.jvmargs` at or below the
+available system memory. Do not set it to `-Xmx8G` on a machine with 8 GB RAM
+or less.
+
+### The model cannot be loaded
+
+Confirm the active model, file, and asset registration:
+
+```powershell
+Test-Path .\assets\models\pesoscan-v2\model.tflite
+Select-String -Path .\assets\models\catalog.json -Pattern "activeModelId"
+Select-String -Path .\pubspec.yaml -Pattern "assets/models/pesoscan-v2/model.tflite"
 ```
 
 Then run:

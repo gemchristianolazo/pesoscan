@@ -1,0 +1,25 @@
+version: 1
+modules:
+  model_catalog:
+    responsibility: Load and validate packaged model manifests and select the active model.
+    shared_by: [scan-workflow, model-runtime, settings]
+  inference_adapter:
+    responsibility: Convert plugin-specific YOLO results into app-owned detections.
+    shared_by: [live-scan, still-scan, gallery-scan]
+  money_calculator:
+    responsibility: Map recognized classes to denominations and calculate totals.
+    shared_by: [live-scan, still-scan, gallery-scan, export-service, summary-ui]
+  permission_gateway:
+    responsibility: Request/check camera and photo permissions and expose recovery actions.
+    shared_by: [live-scan, gallery-scan, export-service]
+  result_renderer:
+    responsibility: Render consistent OBB overlays and labels for screen and export.
+    shared_by: [live-scan, still-scan, gallery-scan, export-service]
+  scan_state:
+    responsibility: Own source, busy/error, model readiness, detections, and selected mode.
+    shared_by: [scan-workflow, summary-ui, navigation]
+anti_duplication_rules:
+  - Do not keep a second class-to-value map in a widget.
+  - Do not parse YOLO plugin maps outside the inference adapter.
+  - Do not calculate totals from display strings.
+  - Do not maintain separate overlay math for live and still images.

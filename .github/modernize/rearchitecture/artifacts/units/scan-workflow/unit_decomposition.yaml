@@ -1,0 +1,10 @@
+unit: scan-workflow
+commit: false
+target_files:
+  - app/lib/features/scanning/application/scan_controller.dart
+  - app/lib/features/scanning/domain/scan_state.dart
+  - app/lib/features/scanning/presentation/scan_screen.dart
+preserve:
+  - live/capture/gallery mode semantics
+  - pause after capture and resume on retake
+  - explicit busy guards

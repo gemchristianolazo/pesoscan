@@ -1,0 +1,12 @@
+unit: model-runtime
+commit: false
+target_files:
+  - app/lib/core/model_catalog/model_config.dart
+  - app/lib/core/model_catalog/model_catalog.dart
+  - app/lib/core/inference/inference_service.dart
+  - app/lib/core/inference/ultralytics_inference_service.dart
+  - app/lib/core/inference/detection.dart
+preserve:
+  - YOLOTask.obb
+  - annotatedImage support
+  - normalized OBB coordinates

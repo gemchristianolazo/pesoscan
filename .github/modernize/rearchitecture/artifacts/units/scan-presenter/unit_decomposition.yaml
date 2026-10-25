@@ -1,0 +1,11 @@
+unit: scan-presenter
+commit: false
+target_files:
+  - app/lib/features/scanning/presentation/scan_screen.dart
+  - app/lib/features/scanning/presentation/scan_viewport.dart
+  - app/lib/features/scanning/presentation/detection_overlay.dart
+  - app/lib/features/scanning/presentation/scan_summary_card.dart
+preserve:
+  - OBB polygon rendering
+  - camera/image aspect-ratio behavior
+  - accessible action labels and visible feedback

@@ -1,0 +1,9 @@
+unit: permission-gateway
+current_source: app/lib/main.dart
+current_symbols: [_requestCamera, _requestPhotos, _showPermissionDialog]
+inputs: [camera_request, photo_request]
+outputs: [permission_status, settings_recovery_action]
+behavior:
+  - Request only the permission needed by the current action.
+  - Explain denied access in a user-facing dialog.
+  - Offer an open-settings action for permanently denied permissions.

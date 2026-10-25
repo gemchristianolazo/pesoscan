@@ -1,0 +1,36 @@
+version: 1
+state:
+  model:
+    current_model_id: string
+    ready: boolean
+    error: nullable_error
+  scan:
+    mode: live_or_capture_or_gallery
+    status: scan_status
+    source_bytes: nullable_bytes
+    annotated_bytes: nullable_bytes
+    detections: list_of_detection
+    total: number
+  permissions:
+    camera: granted_denied_or_unknown
+    photos: granted_denied_or_unknown
+  ui:
+    busy: boolean
+    snackbar: optional_message
+transitions:
+  - event: model_load_succeeded
+    updates: [model.ready, scan.status]
+  - event: model_load_failed
+    updates: [model.error, scan.status]
+  - event: live_results_received
+    updates: [scan.detections, scan.total]
+  - event: capture_completed
+    updates: [scan.mode, scan.source_bytes, scan.annotated_bytes, scan.detections, scan.total]
+  - event: gallery_image_selected
+    updates: [scan.mode, scan.source_bytes, scan.annotated_bytes, scan.detections, scan.total]
+  - event: permission_denied
+    updates: [permissions, scan.status]
+invariants:
+  - total equals the sum of denomination values for accepted detections.
+  - detections are interpreted using the selected model manifest.
+  - live and still overlays consume the same normalized-coordinate contract.

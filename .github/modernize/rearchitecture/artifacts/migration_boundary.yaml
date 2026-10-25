@@ -1,0 +1,27 @@
+version: 1
+boundary:
+  in_scope:
+    - Separate model metadata from the screen
+    - Normalize plugin detections into app-owned domain objects
+    - Extract money calculation, permissions, export, and scan state
+    - Replace hardcoded model path with catalog-selected configuration
+    - Unify live/capture/gallery result presentation
+  out_of_scope:
+    - Changing the YOLO model architecture or training pipeline
+    - Adding a backend or cloud inference
+    - Supporting arbitrary post-install model downloads
+    - Changing Android/iOS product scope
+    - Redesigning the detection algorithm
+  compatibility_requirements:
+    - Preserve local-only inference
+    - Preserve OBB polygons and confidence values
+    - Preserve live, capture, gallery, rescan, and save flows
+    - Preserve current denomination totals for the active PesoScan model
+    - Preserve model asset packaging at build time
+recommended_sequence:
+  - model-catalog-and-validation
+  - domain-detections-and-money
+  - inference-and-platform-adapters
+  - scan-controller
+  - shared-result-ui
+  - visual-polish-and-accessibility

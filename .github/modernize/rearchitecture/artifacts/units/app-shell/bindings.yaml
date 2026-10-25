@@ -1,0 +1,8 @@
+unit: app-shell
+external_bindings:
+  - flutter/material.dart
+internal_bindings:
+  - scan-workflow
+configuration:
+  current_theme_seed: "#0B6E4F"
+  recommended_theme_owner: app/app_theme.dart

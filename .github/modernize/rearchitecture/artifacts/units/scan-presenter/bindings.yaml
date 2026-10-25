@@ -1,0 +1,13 @@
+unit: scan-presenter
+external_bindings:
+  - flutter/material.dart
+  - ultralytics_yolo
+internal_bindings:
+  - scan-workflow
+  - result-renderer
+  - money-calculator
+recommended_components:
+  - ScanViewport
+  - DetectionOverlay
+  - ScanSummaryCard
+  - ScanStatusView

@@ -1,0 +1,10 @@
+unit: scan-workflow
+external_bindings: [flutter/material.dart]
+internal_bindings:
+  - model-runtime
+  - permission-gateway
+  - money-calculator
+  - export-service
+state:
+  current_owner: _ScanHomeState
+  recommended_owner: ScanController

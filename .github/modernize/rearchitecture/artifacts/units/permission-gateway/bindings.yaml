@@ -1,0 +1,6 @@
+unit: permission-gateway
+external_bindings:
+  - permission_handler
+  - platform-settings
+internal_bindings: [scan-workflow]
+recommended_interface: PermissionGateway

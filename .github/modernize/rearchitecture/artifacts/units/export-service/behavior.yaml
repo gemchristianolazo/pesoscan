@@ -1,0 +1,9 @@
+unit: export-service
+current_source: app/lib/main.dart
+current_symbols: [_saveToGallery, _addTotalBanner]
+inputs: [annotated_image, money_summary, timestamp]
+outputs: [saved_gallery_image, export_error]
+behavior:
+  - Add the current total to the annotated image.
+  - Save using a timestamped filename in the PesoScan album.
+  - Report gallery and rendering errors explicitly.

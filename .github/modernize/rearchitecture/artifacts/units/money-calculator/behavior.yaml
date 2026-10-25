@@ -1,0 +1,10 @@
+unit: money-calculator
+current_source: app/lib/main.dart
+current_symbols: [_values, _total, _breakdown]
+inputs: [detection_class_names]
+outputs: [accepted_detections, total, structured_breakdown]
+behavior:
+  - Resolve class names through the selected model manifest.
+  - Sum monetary values without using formatted display strings.
+  - Keep coin precision, including 0.05 and 0.25.
+  - Expose counts by denomination for the summary UI.

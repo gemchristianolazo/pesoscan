@@ -1,0 +1,10 @@
+unit: model-runtime
+current_source: app/lib/main.dart
+current_symbols: [_modelPath, _yolo, _prepareModel, _detectionsFrom]
+inputs: [model_manifest, image_bytes, live_plugin_results]
+outputs: [model_ready, normalized_detections, annotated_image]
+behavior:
+  - Load the selected packaged model as an OBB model.
+  - Convert plugin result maps into app-owned detections.
+  - Reject or report unknown classes rather than silently assigning zero value.
+  - Preserve normalized OBB points for overlay rendering.

@@ -1,0 +1,37 @@
+version: 1
+units:
+  - id: app-shell
+    source: app/lib/main.dart
+    symbols: [PesoScanApp]
+    depends_on: [scan-workflow]
+  - id: scan-workflow
+    source: app/lib/main.dart
+    symbols: [_ScanHomeState]
+    depends_on: [model-runtime, permission-gateway, money-calculator, export-service]
+  - id: model-runtime
+    source: app/lib/main.dart
+    symbols: [_modelPath, _yolo, _prepareModel, _detectionsFrom]
+    depends_on: [ultralytics-yolo]
+  - id: permission-gateway
+    source: app/lib/main.dart
+    symbols: [_requestCamera, _requestPhotos, _showPermissionDialog]
+    depends_on: [permission-handler]
+  - id: money-calculator
+    source: app/lib/main.dart
+    symbols: [_values, _total, _breakdown]
+    depends_on: []
+  - id: export-service
+    source: app/lib/main.dart
+    symbols: [_saveToGallery, _addTotalBanner]
+    depends_on: [gal, dart-ui]
+  - id: scan-presenter
+    source: app/lib/main.dart
+    symbols: [_buildBody, _TotalBanner, _FrameWithOverlay, _DetectionPainter]
+    depends_on: [scan-workflow]
+external_bindings:
+  - ultralytics-yolo
+  - camera
+  - image-picker
+  - permission-handler
+  - gal
+  - flutter-assets

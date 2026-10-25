@@ -1,0 +1,9 @@
+unit: export-service
+commit: false
+target_files:
+  - app/lib/core/export/export_service.dart
+  - app/lib/core/export/total_banner_renderer.dart
+preserve:
+  - annotated result rather than original image only
+  - PesoScan album
+  - pesoscan_yyyyMMdd_HHmmss naming

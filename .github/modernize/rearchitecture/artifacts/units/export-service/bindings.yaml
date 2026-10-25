@@ -1,0 +1,9 @@
+unit: export-service
+external_bindings:
+  - gal
+  - dart:ui
+internal_bindings:
+  - money-calculator
+  - permission-gateway
+  - result-renderer
+recommended_interface: ExportService

@@ -1,0 +1,9 @@
+unit: app-shell
+commit: false
+target_files:
+  - app/lib/app/app.dart
+  - app/lib/app/app_theme.dart
+  - app/lib/main.dart
+preserve:
+  - MaterialApp title and debug banner behavior
+  - scan screen as the default route

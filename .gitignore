@@ -2,9 +2,9 @@
 __pycache__/
 *.pyc
 
-# Training backup and root-level model copy
+# Training backup and root-level model copies
 *.pt
-/pesoscanV1.tflite
+/pesoscan_w8a32.tflite
 
 # Flutter generated files
 app/.dart_tool/
