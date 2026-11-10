@@ -4,13 +4,13 @@
 pesoscan/
 ├── README.md
 ├── app/
-│   ├── assets/models/pesoscan-v2/model.tflite
+│   ├── assets/models/pesoscan-v7/model.tflite
 │   ├── lib/main.dart
 │   ├── test/widget_test.dart
 │   ├── pubspec.yaml
 │   ├── pubspec.lock
 │   └── android/ios/linux/macos/web/windows/
-└── pesoscan.pt
+└── app/assets/models/catalog.json
 ```
 
 ## Source ownership today
@@ -39,7 +39,7 @@ app/
 ├── assets/
 │   └── models/
 │       ├── catalog.json
-│       └── pesoscan-v2/
+│       └── pesoscan-v7/
 │           ├── model.tflite
 │           └── manifest.json
 ├── lib/

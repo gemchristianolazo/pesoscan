@@ -6,6 +6,6 @@ internal_bindings:
   - model-catalog
   - money-calculator
 configuration:
-  current_asset: assets/models/pesoscan-v2/model.tflite
+  current_asset: assets/models/pesoscan-v7/model.tflite
   current_task: obb
   recommended_adapter: InferenceService

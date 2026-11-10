@@ -9,11 +9,9 @@ network API for inference.
 
 ```text
 pesoscan/
-├── pesoscan.pt                           # Current PyTorch training/export source
-├── pesoscan_w8a32.tflite                 # Current exported LiteRT/TFLite model
 └── app/
     ├── assets/models/catalog.json        # Active model and denomination metadata
-    ├── assets/models/pesoscan-v2/        # Current packaged model
+    ├── assets/models/pesoscan-v7/        # Current packaged model
     ├── lib/core/model_catalog/           # Manifest loading and validation
     ├── lib/main.dart                     # Scan UI and workflow composition
     ├── android/                          # Android project and permissions
@@ -38,14 +36,13 @@ this project.
 ## Model requirements
 
 The active model is selected in `assets/models/catalog.json`. The packaged
-PesoScan model is `assets/models/pesoscan-v2/model.tflite`, copied from
-`pesoscan_w8a32.tflite`. It is an OBB model
+PesoScan model is `assets/models/pesoscan-v7/model.tflite`. It is an OBB model
 with the following expected characteristics:
 
 - Input: `640 x 640 x 3`, RGB, BCHW
 - Output: raw OBB detections
 - Model task: oriented bounding box detection
-- Model path in the manifest: `assets/models/pesoscan-v2/model.tflite`
+- Model path in the manifest: `assets/models/pesoscan-v7/model.tflite`
 
 Do not replace a model without updating its manifest. Denomination values are
 not hardcoded in the screen; they are read from the active model entry in
@@ -58,7 +55,6 @@ not hardcoded in the screen; they are read from the active model entry in
 | `bill_200` | ₱200.00 |
 | `bill_500` | ₱500.00 |
 | `bill_1000` | ₱1,000.00 |
-| `coin_005` | ₱0.05 |
 | `coin_025` | ₱0.25 |
 | `coin_1` | ₱1.00 |
 | `coin_5` | ₱5.00 |
@@ -66,17 +62,17 @@ not hardcoded in the screen; they are read from the active model entry in
 | `20` | ₱20.00 |
 
 The model is already present in the repository at
-`app/assets/models/pesoscan-v2/model.tflite`. If it is missing in a new
+`app/assets/models/pesoscan-v7/model.tflite`. If it is missing in a new
 checkout, copy it before running Flutter:
 
 ```powershell
-Copy-Item .\pesoscan_w8a32.tflite .\app\assets\models\pesoscan-v2\model.tflite -Force
+Copy-Item .\model.tflite .\app\assets\models\pesoscan-v7\model.tflite -Force
 ```
 
 ### Adding a new model
 
 1. Create a new directory under `app/assets/models`, such as
-   `app/assets/models/pesoscan-v2`.
+   `app/assets/models/pesoscan-v7`.
 2. Place the exported `.tflite` file there and name it `model.tflite`.
 3. Add a model object to `app/assets/models/catalog.json`.
 4. Set `activeModelId` to the new model ID.
@@ -163,14 +159,16 @@ The Live tab opens the camera and runs continuous OBB inference. Each detected
 item is drawn as a rotated polygon with its class name and confidence. The
 total and detected item count update as detections change. Use **View details**
 in the summary card when you need the denomination breakdown.
+Live labels use a bounded five-frame majority smoother to reduce flicker while
+preserving the current frame's box geometry. The smoother is cleared whenever
+live scanning stops or a new scan begins.
 
 ### Capture
 
 Tap **Capture** to freeze the current camera frame and run still-image
 inference. The result can be:
 
-- **Retake**: return to the live camera
-- **Scan Again**: run inference again on the same frame
+- **Scan again**: return to the live camera and capture a fresh frame
 - **Add to Total**: add the current scan's value to the running total and
   immediately continue with another scan
 - **Save to Gallery**: export the annotated result
@@ -291,9 +289,9 @@ or less.
 Confirm the active model, file, and asset registration:
 
 ```powershell
-Test-Path .\assets\models\pesoscan-v2\model.tflite
+Test-Path .\assets\models\pesoscan-v7\model.tflite
 Select-String -Path .\assets\models\catalog.json -Pattern "activeModelId"
-Select-String -Path .\pubspec.yaml -Pattern "assets/models/pesoscan-v2/model.tflite"
+Select-String -Path .\pubspec.yaml -Pattern "assets/models/pesoscan-v7/model.tflite"
 ```
 
 Then run:

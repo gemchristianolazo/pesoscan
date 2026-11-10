@@ -1,14 +1,14 @@
 {
-  "activeModelId": "pesoscan-v2",
+  "activeModelId": "pesoscan-v7",
   "models": [
     {
-      "id": "pesoscan-v2",
+      "id": "pesoscan-v7",
       "displayName": "PesoScan",
-      "assetPath": "assets/models/pesoscan-v2/model.tflite",
+      "assetPath": "assets/models/pesoscan-v7/model.tflite",
       "task": "obb",
       "inputWidth": 640,
       "inputHeight": 640,
-      "modelVersion": "2.0.0",
+      "modelVersion": "7.0.0",
       "confidenceThreshold": 0.45,
       "classes": {
         "bill_50": {"label": "₱50 bill", "value": 50, "kind": "bill"},
@@ -16,7 +16,6 @@
         "bill_200": {"label": "₱200 bill", "value": 200, "kind": "bill"},
         "bill_500": {"label": "₱500 bill", "value": 500, "kind": "bill"},
         "bill_1000": {"label": "₱1,000 bill", "value": 1000, "kind": "bill"},
-        "coin_005": {"label": "₱0.05 coin", "value": 0.05, "kind": "coin"},
         "coin_025": {"label": "₱0.25 coin", "value": 0.25, "kind": "coin"},
         "coin_1": {"label": "₱1 coin", "value": 1, "kind": "coin"},
         "coin_5": {"label": "₱5 coin", "value": 5, "kind": "coin"},

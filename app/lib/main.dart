@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ultralytics_yolo/ultralytics_yolo.dart';
 
 import 'core/counting/running_total.dart';
+import 'core/counting/temporal_detection_smoother.dart';
 import 'core/model_catalog/model_config.dart';
 
 void main() => runApp(const PesoScanApp());
@@ -62,6 +63,7 @@ class _ScanHomeState extends State<ScanHome> {
   bool _showCurrentDetails = false;
   bool _showRunningDetails = false;
   final _runningSession = RunningTotal();
+  final _liveSmoother = TemporalDetectionSmoother();
   static const _runningTotalStorageKey = 'running_total_counts';
 
   double get _total => (_tab == 0 ? _liveResults : _stillResults).fold(
@@ -167,6 +169,7 @@ class _ScanHomeState extends State<ScanHome> {
         _currentScanAdded = false;
         _showCurrentDetails = false;
       });
+      _liveSmoother.clear();
     } catch (error) {
       _showMessage('Image inference failed: $error');
     } finally {
@@ -176,6 +179,7 @@ class _ScanHomeState extends State<ScanHome> {
 
   Future<void> _capture() async {
     if (!_modelReady || _busy) return;
+    _liveSmoother.clear();
     setState(() => _busy = true);
     try {
       final bytes = await _controller.captureFrame();
@@ -199,6 +203,7 @@ class _ScanHomeState extends State<ScanHome> {
   }
 
   Future<void> _retake() async {
+    _liveSmoother.clear();
     await _controller.resume();
     if (mounted) {
       setState(() {
@@ -209,25 +214,6 @@ class _ScanHomeState extends State<ScanHome> {
         _currentScanAdded = false;
         _showCurrentDetails = false;
       });
-    }
-  }
-
-  Future<void> _scanAgain() async {
-    final bytes = _stillBytes;
-    if (bytes == null || _busy) return;
-    setState(() => _busy = true);
-    try {
-      final result = await _yolo.predict(bytes);
-      if (mounted) {
-        setState(() {
-          _annotatedBytes = result['annotatedImage'] as Uint8List?;
-          _stillResults = _detectionsFrom(result);
-          _currentScanAdded = false;
-          _showCurrentDetails = false;
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -362,6 +348,7 @@ class _ScanHomeState extends State<ScanHome> {
 
   @override
   void dispose() {
+    _liveSmoother.clear();
     _controller.dispose();
     if (_modelReady) _yolo.dispose();
     super.dispose();
@@ -430,7 +417,7 @@ class _ScanHomeState extends State<ScanHome> {
             modelPath: _modelConfig!.assetPath,
             task: YOLOTask.obb,
             controller: _controller,
-            onResult: (results) => setState(() => _liveResults = results),
+            onResult: _onLiveResult,
           ),
           IgnorePointer(
             child: CustomPaint(painter: _DetectionPainter(_liveResults)),
@@ -448,6 +435,7 @@ class _ScanHomeState extends State<ScanHome> {
         ],
       );
     }
+
     return Column(
       children: [
         Expanded(
@@ -465,12 +453,7 @@ class _ScanHomeState extends State<ScanHome> {
               OutlinedButton.icon(
                 onPressed: _retake,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Retake'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _scanAgain,
-                icon: const Icon(Icons.replay),
-                label: const Text('Scan Again'),
+                label: const Text('Scan again'),
               ),
               FilledButton.icon(
                 onPressed: _busy || _currentScanAdded
@@ -481,16 +464,26 @@ class _ScanHomeState extends State<ScanHome> {
                   _currentScanAdded ? 'Added to Total' : 'Add to Total',
                 ),
               ),
-              FilledButton.icon(
+              IconButton.filledTonal(
                 onPressed: _saveToGallery,
+                tooltip: 'Save to gallery',
                 icon: const Icon(Icons.save_alt),
-                label: const Text('Save to Gallery'),
               ),
             ],
           ),
         ),
       ],
     );
+  }
+
+  void _onLiveResult(List<YOLOResult> results) {
+    if (!mounted || _tab != 0) return;
+    final supportedResults = results
+        .where(
+          (result) => _modelConfig?.denominationFor(result.className) != null,
+        )
+        .toList(growable: false);
+    setState(() => _liveResults = _liveSmoother.addFrame(supportedResults));
   }
 
   String _breakdown(List<YOLOResult> results) {
