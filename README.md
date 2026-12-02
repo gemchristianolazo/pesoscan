@@ -31,6 +31,24 @@ pesoscan/
 The Flutter project is in the `app` directory. Run Flutter commands from
 `app`, unless a command explicitly references a path from the repository root.
 
+## Architecture
+
+PesoScan is a Flutter mobile app that runs YOLO oriented bounding box inference
+locally on the device. It uses Android camera, photo, permission, gallery, and
+sharing services; there is no backend or network inference service.
+
+![PesoScan on-device architecture: camera or gallery input flows through Ultralytics preprocessing and TFLite inference to live smoothing, the local denomination manifest, and the UI.](docs/images/pesoscan-architecture.svg)
+
+The UI and scan workflow currently live together in `app/lib/main.dart`.
+Model metadata and denomination values come from the packaged catalog, while
+the selected `.tflite` model is bundled into the app. The Ultralytics plugin
+requests GPU inference by default and can fall back to CPU when the model or
+device does not support the GPU path; confirm the active delegate on the target
+device. Running totals are stored on-device; report files are written to app
+documents and shared using Android's share sheet. The [detailed architecture
+and component inventory](.github/modernize/assessment/engines/facts/architecture-diagram.md)
+shows the technology stack and internal component relationships.
+
 ## Requirements
 
 - Flutter 3.41.4 or a compatible Flutter SDK

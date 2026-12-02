@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title description">
+  <title id="title">PesoScan on-device architecture</title>
+  <desc id="description">Camera and gallery inputs are preprocessed by the Ultralytics plugin, passed to a TFLite OBB model using GPU when supported and CPU fallback otherwise, then live detections are stabilized by a five-frame temporal smoother. A local manifest maps classes to peso values before results reach the UI.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#081426"/>
+      <stop offset="1" stop-color="#10253b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#31d6c5"/>
+      <stop offset="1" stop-color="#62a8ff"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#68c9e8"/>
+    </marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020915" flood-opacity=".35"/>
+    </filter>
+    <style>
+      .title { font: 700 42px Arial, sans-serif; fill: #f3f7fc; }
+      .subtitle { font: 400 20px Arial, sans-serif; fill: #a9bdd2; }
+      .lane { font: 700 13px Arial, sans-serif; letter-spacing: 2px; fill: #8ba5bd; }
+      .node-title { font: 700 19px Arial, sans-serif; fill: #f2f7fc; }
+      .node-sub { font: 400 15px Arial, sans-serif; fill: #a9bdd2; }
+      .small { font: 600 13px Arial, sans-serif; fill: #d6e5f2; }
+      .edge-label { font: 600 13px Arial, sans-serif; fill: #b7cde0; }
+      .footer { font: 600 15px Arial, sans-serif; fill: #b9d1e5; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#background)"/>
+  <circle cx="1450" cy="110" r="220" fill="#1e6d83" opacity=".10"/>
+  <circle cx="250" cy="850" r="260" fill="#2352a0" opacity=".10"/>
+
+  <text x="80" y="92" class="title">PesoScan | On-device architecture</text>
+  <text x="82" y="132" class="subtitle">Offline currency recognition from image input to peso totals</text>
+  <rect x="1310" y="70" width="210" height="42" rx="21" fill="#12394a" stroke="#2fc5b2"/>
+  <circle cx="1335" cy="91" r="6" fill="#48dfb3"/>
+  <text x="1352" y="96" class="small">LOCAL PROCESSING</text>
+
+  <text x="80" y="250" class="lane">INPUTS</text>
+  <rect x="300" y="190" width="1230" height="590" rx="28" fill="#0b1a2a" fill-opacity=".72" stroke="#24445c" stroke-width="2"/>
+  <text x="340" y="232" class="lane">FLUTTER APP</text>
+
+  <!-- Input nodes -->
+  <g filter="url(#shadow)">
+    <rect x="65" y="330" width="190" height="130" rx="18" fill="#132b40" stroke="#42728e" stroke-width="2"/>
+    <rect x="65" y="520" width="190" height="130" rx="18" fill="#132b40" stroke="#42728e" stroke-width="2"/>
+  </g>
+  <circle cx="105" cy="375" r="17" fill="#1d5365"/>
+  <path d="M96 374h18l-2-6h-5l-2-3h-5l-2 3h-4z M99 375a5 5 0 1 0 10 0a5 5 0 1 0-10 0" fill="none" stroke="#69e1d0" stroke-width="2"/>
+  <text x="135" y="380" class="node-title">Camera</text>
+  <text x="88" y="420" class="node-sub">Live frames</text>
+
+  <circle cx="105" cy="565" r="17" fill="#1d5365"/>
+  <rect x="96" y="557" width="18" height="15" rx="2" fill="none" stroke="#69e1d0" stroke-width="2"/>
+  <circle cx="101" cy="562" r="2" fill="#69e1d0"/>
+  <path d="M97 570l5-5 3 3 3-2 5 4" fill="none" stroke="#69e1d0" stroke-width="2"/>
+  <text x="135" y="570" class="node-title">Gallery</text>
+  <text x="88" y="610" class="node-sub">Selected image</text>
+
+  <!-- Main processing nodes -->
+  <g filter="url(#shadow)">
+    <rect x="350" y="355" width="230" height="170" rx="18" fill="#132c40" stroke="#35bbaa" stroke-width="2"/>
+    <rect x="650" y="355" width="230" height="170" rx="18" fill="#172a48" stroke="#628ee0" stroke-width="2"/>
+    <rect x="950" y="270" width="230" height="145" rx="18" fill="#173541" stroke="#31c5b1" stroke-width="2"/>
+    <rect x="950" y="535" width="230" height="145" rx="18" fill="#302c46" stroke="#a28ae8" stroke-width="2"/>
+    <rect x="1250" y="390" width="235" height="180" rx="18" fill="#18384a" stroke="#46bde0" stroke-width="2"/>
+  </g>
+
+  <text x="375" y="402" class="node-title">Ultralytics plugin</text>
+  <text x="375" y="438" class="node-sub">Native preprocessing</text>
+  <rect x="374" y="458" width="182" height="34" rx="8" fill="#1c4652"/>
+  <text x="390" y="480" class="small">Letterbox + normalize</text>
+
+  <text x="675" y="402" class="node-title">TFLite OBB model</text>
+  <text x="675" y="438" class="node-sub">Local LiteRT inference</text>
+  <rect x="674" y="458" width="182" height="34" rx="8" fill="#263e66"/>
+  <text x="687" y="480" class="small">GPU preferred / CPU fallback</text>
+
+  <text x="975" y="315" class="node-title">Temporal smoother</text>
+  <text x="975" y="350" class="node-sub">Live detections only</text>
+  <rect x="974" y="366" width="180" height="30" rx="8" fill="#1d4b52"/>
+  <text x="993" y="387" class="small">5-frame majority</text>
+
+  <text x="975" y="580" class="node-title">Local manifest</text>
+  <text x="975" y="615" class="node-sub">Class to denomination</text>
+  <rect x="974" y="632" width="180" height="28" rx="8" fill="#443a60"/>
+  <text x="1004" y="651" class="small">Names + peso values</text>
+
+  <text x="1275" y="443" class="node-title">Flutter UI</text>
+  <text x="1275" y="482" class="node-sub">OBB overlays</text>
+  <text x="1275" y="510" class="node-sub">Current + running totals</text>
+  <rect x="1274" y="528" width="186" height="25" rx="8" fill="#1d4b5c"/>
+  <text x="1295" y="546" class="small">Processed on device</text>
+
+  <!-- Flow arrows -->
+  <path d="M255 395 H300 V410 H350" fill="none" stroke="#68c9e8" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M255 585 H315 V470 H350" fill="none" stroke="#68c9e8" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M580 440 H650" fill="none" stroke="#68c9e8" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M880 405 H920 V342 H950" fill="none" stroke="#68c9e8" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M880 475 H920 V607 H950" fill="none" stroke="#68c9e8" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M1065 415 V535" fill="none" stroke="#68c9e8" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M1180 607 H1215 V480 H1250" fill="none" stroke="#68c9e8" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <!-- Flow labels -->
+  <rect x="270" y="362" width="62" height="24" rx="12" fill="#12283b"/>
+  <text x="280" y="379" class="edge-label">frames</text>
+  <rect x="270" y="530" width="72" height="24" rx="12" fill="#12283b"/>
+  <text x="279" y="547" class="edge-label">image</text>
+  <rect x="588" y="405" width="56" height="24" rx="12" fill="#12283b"/>
+  <text x="597" y="422" class="edge-label">input</text>
+  <rect x="890" y="300" width="58" height="24" rx="12" fill="#12283b"/>
+  <text x="898" y="317" class="edge-label">live</text>
+  <rect x="888" y="490" width="62" height="24" rx="12" fill="#12283b"/>
+  <text x="896" y="507" class="edge-label">still</text>
+
+  <rect x="510" y="820" width="580" height="42" rx="21" fill="#102b3e" stroke="#28506a"/>
+  <text x="800" y="847" text-anchor="middle" class="footer">Camera and scan data stay on device - no backend required</text>
+</svg>
