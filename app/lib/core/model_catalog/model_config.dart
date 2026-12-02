@@ -67,7 +67,7 @@ class ModelConfig {
     if (width == null || height == null || width <= 0 || height <= 0) {
       throw const FormatException('Model input dimensions are invalid.');
     }
-    final threshold = (json['confidenceThreshold'] as num?)?.toDouble() ?? 0.45;
+    final threshold = (json['confidenceThreshold'] as num?)?.toDouble() ?? 0.25;
     if (threshold <= 0 || threshold > 1) {
       throw const FormatException(
         'Confidence threshold must be between 0 and 1.',

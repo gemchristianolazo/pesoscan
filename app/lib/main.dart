@@ -8,14 +8,19 @@ import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ultralytics_yolo/ultralytics_yolo.dart';
 
 import 'core/counting/running_total.dart';
 import 'core/counting/temporal_detection_smoother.dart';
+import 'core/export/scan_report_exporter.dart';
 import 'core/model_catalog/model_config.dart';
 
-void main() => runApp(const PesoScanApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const PesoScanApp());
+}
 
 class PesoScanApp extends StatelessWidget {
   const PesoScanApp({super.key});
@@ -33,13 +38,206 @@ class PesoScanApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xfff8f7f2),
         useMaterial3: true,
       ),
-      home: const ScanHome(),
+      home: const StartupScreen(),
+    );
+  }
+}
+
+class StartupScreen extends StatefulWidget {
+  const StartupScreen({super.key});
+
+  @override
+  State<StartupScreen> createState() => _StartupScreenState();
+}
+
+class _StartupScreenState extends State<StartupScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animationController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+  late Future<_InitializedModel> _initialization;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialization = _initialize();
+  }
+
+  Future<_InitializedModel> _initialize() async {
+    final config = await ModelCatalog.loadActive();
+    final yolo = YOLO(modelPath: config.assetPath, task: YOLOTask.obb);
+    await yolo.loadModel();
+    return _InitializedModel(config: config, yolo: yolo);
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<_InitializedModel>(
+      future: _initialization,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _StartupError(
+            error: snapshot.error!,
+            onRetry: () => setState(() => _initialization = _initialize()),
+          );
+        }
+        if (snapshot.hasData) {
+          return ScanHome(
+            modelConfig: snapshot.data!.config,
+            yolo: snapshot.data!.yolo,
+          );
+        }
+        return _BrandedLoadingScreen(animation: _animationController);
+      },
+    );
+  }
+}
+
+class _InitializedModel {
+  const _InitializedModel({required this.config, required this.yolo});
+
+  final ModelConfig config;
+  final YOLO yolo;
+}
+
+class _BrandedLoadingScreen extends StatelessWidget {
+  const _BrandedLoadingScreen({required this.animation});
+
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xff03164a),
+      body: AnimatedBuilder(
+        animation: animation,
+        builder: (context, child) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Transform.scale(
+                scale: 0.96 + animation.value * 0.04,
+                child: Container(
+                  width: 156,
+                  height: 156,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(34),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(
+                          0xff00d9ff,
+                        ).withValues(alpha: 0.28 + animation.value * 0.18),
+                        blurRadius: 28,
+                        spreadRadius: 3,
+                      ),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.asset(
+                    'assets/branding/pesoscan_icon.png',
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 28),
+              const Text(
+                'PesoScan',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Smart Philippine Currency Detection',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xff9edfff),
+                  fontSize: 14,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              const SizedBox(height: 32),
+              SizedBox(
+                width: 120,
+                child: LinearProgressIndicator(
+                  minHeight: 3,
+                  borderRadius: BorderRadius.circular(3),
+                  backgroundColor: const Color(0xff173b82),
+                  color: const Color(0xff00d9ff),
+                  value: 0.45 + animation.value * 0.35,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Preparing scanner...',
+                style: TextStyle(color: Color(0xff7ca9d6), fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StartupError extends StatelessWidget {
+  const _StartupError({required this.error, required this.onRetry});
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xff03164a),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                color: Color(0xffffcc66),
+                size: 48,
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'PesoScan could not start',
+                style: TextStyle(color: Colors.white, fontSize: 20),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '$error',
+                style: const TextStyle(color: Color(0xffb7c9e8), fontSize: 12),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 22),
+              FilledButton(onPressed: onRetry, child: const Text('Try again')),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
 class ScanHome extends StatefulWidget {
-  const ScanHome({super.key});
+  const ScanHome({super.key, required this.modelConfig, required this.yolo});
+
+  final ModelConfig modelConfig;
+  final YOLO yolo;
 
   @override
   State<ScanHome> createState() => _ScanHomeState();
@@ -49,39 +247,42 @@ class _ScanHomeState extends State<ScanHome> {
   final _controller = YOLOViewController();
   final _picker = ImagePicker();
   final _moneyFormat = NumberFormat('#,##0.00');
-  late YOLO _yolo;
-  ModelConfig? _modelConfig;
+  final _reportExporter = ScanReportExporter();
+  late final YOLO _yolo = widget.yolo;
+  late final ModelConfig _modelConfig = widget.modelConfig;
 
   List<YOLOResult> _liveResults = const [];
   List<YOLOResult> _stillResults = const [];
   Uint8List? _stillBytes;
   Uint8List? _annotatedBytes;
+  DateTime? _stillTimestamp;
+  final List<ScanReportScan> _runningScans = [];
   int _tab = 0;
-  bool _modelReady = false;
   bool _busy = false;
+  bool _exportingReport = false;
   bool _currentScanAdded = false;
   bool _showCurrentDetails = false;
   bool _showRunningDetails = false;
   final _runningSession = RunningTotal();
   final _liveSmoother = TemporalDetectionSmoother();
   static const _runningTotalStorageKey = 'running_total_counts';
+  static const _runningScansStorageKey = 'running_total_scans';
 
   double get _total => (_tab == 0 ? _liveResults : _stillResults).fold(
     0,
     (sum, result) =>
-        sum + (_modelConfig?.denominationFor(result.className)?.value ?? 0),
+        sum + (_modelConfig.denominationFor(result.className)?.value ?? 0),
   );
 
   List<YOLOResult> get _results => _tab == 0 ? _liveResults : _stillResults;
 
   double get _runningTotal => _runningSession.valueFor(
-    (className) => _modelConfig?.denominationFor(className)?.value ?? 0,
+    (className) => _modelConfig.denominationFor(className)?.value ?? 0,
   );
 
   @override
   void initState() {
     super.initState();
-    _prepareModel();
     _requestCamera();
     _restoreRunningTotal();
     _controller.setShowOverlays(false);
@@ -90,20 +291,43 @@ class _ScanHomeState extends State<ScanHome> {
   Future<void> _restoreRunningTotal() async {
     final preferences = await SharedPreferences.getInstance();
     final raw = preferences.getString(_runningTotalStorageKey);
-    if (raw == null) return;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) return;
-      final counts = <String, int>{
-        for (final entry in decoded.entries)
-          if (entry.key is String && entry.value is int)
-            entry.key as String: entry.value as int,
-      };
-      if (mounted) {
-        setState(() => _runningSession.restore(counts));
+    if (raw != null) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          final counts = <String, int>{
+            for (final entry in decoded.entries)
+              if (entry.key is String && entry.value is int)
+                entry.key as String: entry.value as int,
+          };
+          if (mounted) {
+            setState(() => _runningSession.restore(counts));
+          }
+        }
+      } catch (_) {
+        _showMessage('Saved running total could not be restored.');
       }
-    } catch (_) {
-      _showMessage('Saved running total could not be restored.');
+    }
+
+    final rawScans = preferences.getString(_runningScansStorageKey);
+    if (rawScans == null) return;
+    try {
+      final decoded = jsonDecode(rawScans);
+      if (decoded is! List) {
+        throw const FormatException('Saved scan history is not a list.');
+      }
+      final scans = decoded
+          .map(ScanReportScan.fromJson)
+          .toList(growable: false);
+      if (mounted) {
+        setState(() {
+          _runningScans
+            ..clear()
+            ..addAll(scans);
+        });
+      }
+    } catch (error) {
+      _showMessage('Saved scan details could not be restored: $error');
     }
   }
 
@@ -113,20 +337,10 @@ class _ScanHomeState extends State<ScanHome> {
       _runningTotalStorageKey,
       jsonEncode(_runningSession.counts),
     );
-  }
-
-  Future<void> _prepareModel() async {
-    try {
-      final config = await ModelCatalog.loadActive();
-      _modelConfig = config;
-      _yolo = YOLO(modelPath: config.assetPath, task: YOLOTask.obb);
-      await _yolo.loadModel();
-      if (mounted) {
-        setState(() => _modelReady = true);
-      }
-    } catch (error) {
-      _showMessage('Could not load the active model: $error');
-    }
+    await preferences.setString(
+      _runningScansStorageKey,
+      jsonEncode(_runningScans.map((scan) => scan.toJson()).toList()),
+    );
   }
 
   Future<bool> _requestCamera() async {
@@ -154,7 +368,8 @@ class _ScanHomeState extends State<ScanHome> {
   Future<void> _pickImage() async {
     if (!await _requestPhotos()) return;
     final file = await _picker.pickImage(source: ImageSource.gallery);
-    if (file == null || !_modelReady) return;
+    if (file == null) return;
+    final scanTimestamp = DateTime.now();
     setState(() => _busy = true);
     try {
       final bytes = await file.readAsBytes();
@@ -165,6 +380,7 @@ class _ScanHomeState extends State<ScanHome> {
         _stillBytes = bytes;
         _annotatedBytes = result['annotatedImage'] as Uint8List?;
         _stillResults = detections;
+        _stillTimestamp = scanTimestamp;
         _tab = 2;
         _currentScanAdded = false;
         _showCurrentDetails = false;
@@ -178,18 +394,20 @@ class _ScanHomeState extends State<ScanHome> {
   }
 
   Future<void> _capture() async {
-    if (!_modelReady || _busy) return;
+    if (_busy) return;
     _liveSmoother.clear();
     setState(() => _busy = true);
     try {
       final bytes = await _controller.captureFrame();
       if (bytes == null) throw StateError('The camera did not return a frame.');
+      final scanTimestamp = DateTime.now();
       final result = await _yolo.predict(bytes);
       if (!mounted) return;
       setState(() {
         _stillBytes = bytes;
         _annotatedBytes = result['annotatedImage'] as Uint8List?;
         _stillResults = _detectionsFrom(result);
+        _stillTimestamp = scanTimestamp;
         _tab = 1;
         _currentScanAdded = false;
         _showCurrentDetails = false;
@@ -211,6 +429,7 @@ class _ScanHomeState extends State<ScanHome> {
         _stillBytes = null;
         _annotatedBytes = null;
         _stillResults = const [];
+        _stillTimestamp = null;
         _currentScanAdded = false;
         _showCurrentDetails = false;
       });
@@ -223,7 +442,7 @@ class _ScanHomeState extends State<ScanHome> {
     return raw
         .whereType<Map>()
         .map(YOLOResult.fromMap)
-        .where((item) => _modelConfig?.denominationFor(item.className) != null)
+        .where((item) => _modelConfig.denominationFor(item.className) != null)
         .toList(growable: false);
   }
 
@@ -236,8 +455,18 @@ class _ScanHomeState extends State<ScanHome> {
       _showMessage('This scan is already included in the running total.');
       return;
     }
+    final timestamp = _stillTimestamp;
+    if (timestamp == null) {
+      _showMessage('This scan has no timestamp and could not be added.');
+      return;
+    }
+    final scan = ScanReportScan(
+      timestamp: timestamp,
+      detections: _scanReportDetections(_stillResults),
+    );
     setState(() {
       _runningSession.add(_stillResults.map((result) => result.className));
+      _runningScans.add(scan);
       _currentScanAdded = true;
     });
     await _persistRunningTotal();
@@ -252,6 +481,7 @@ class _ScanHomeState extends State<ScanHome> {
     if (_runningSession.isEmpty) return;
     setState(() {
       _runningSession.reset();
+      _runningScans.clear();
       _currentScanAdded = false;
     });
     _persistRunningTotal();
@@ -275,6 +505,53 @@ class _ScanHomeState extends State<ScanHome> {
       _showMessage('Could not save to Gallery: ${error.type}');
     } catch (error) {
       _showMessage('Could not save to Gallery: $error');
+    }
+  }
+
+  Future<void> _exportRunningTotal() async {
+    if (_exportingReport) return;
+    if (_runningSession.isEmpty) {
+      _showMessage('Add scans to the running total before exporting.');
+      return;
+    }
+    setState(() => _exportingReport = true);
+    try {
+      final files = await _reportExporter.exportRunningTotal(
+        exportedAt: DateTime.now(),
+        runningTotal: _runningTotal,
+        itemCount: _runningSession.counts.values.fold(
+          0,
+          (total, count) => total + count,
+        ),
+        denominationCounts: _runningSession.counts,
+        scans: List.unmodifiable(_runningScans),
+      );
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile(files.jsonFile.path, mimeType: 'application/json'),
+              XFile(files.csvFile.path, mimeType: 'text/csv'),
+            ],
+            subject: 'PesoScan running-total report',
+            text: files.scanHistoryComplete
+                ? 'Running-total report: ₱${_moneyFormat.format(_runningTotal)}'
+                : 'Some previously saved items do not have detection details.',
+          ),
+        );
+        _showMessage(
+          files.scanHistoryComplete
+              ? 'Running-total reports saved and ready to share.'
+              : 'Report saved; details are unavailable for '
+                    '${files.unrecordedItemCount} previously saved item(s).',
+        );
+      } catch (error) {
+        _showMessage('Reports saved, but sharing failed: $error');
+      }
+    } catch (error) {
+      _showMessage('Could not export report: $error');
+    } finally {
+      if (mounted) setState(() => _exportingReport = false);
     }
   }
 
@@ -350,7 +627,7 @@ class _ScanHomeState extends State<ScanHome> {
   void dispose() {
     _liveSmoother.clear();
     _controller.dispose();
-    if (_modelReady) _yolo.dispose();
+    _yolo.dispose();
     super.dispose();
   }
 
@@ -369,6 +646,10 @@ class _ScanHomeState extends State<ScanHome> {
               itemCount: _results.length,
               runningTotal: _runningTotal,
               runningBreakdown: _breakdownFromCounts(_runningSession.counts),
+              onExportReport:
+                  _runningSession.isEmpty || _busy || _exportingReport
+                  ? null
+                  : _exportRunningTotal,
               showCurrentDetails: _showCurrentDetails,
               showRunningDetails: _showRunningDetails,
               onToggleCurrentDetails: () =>
@@ -406,15 +687,12 @@ class _ScanHomeState extends State<ScanHome> {
   }
 
   Widget _buildBody() {
-    if (!_modelReady) {
-      return const Center(child: CircularProgressIndicator());
-    }
     if (_tab == 0) {
       return Stack(
         fit: StackFit.expand,
         children: [
           YOLOView(
-            modelPath: _modelConfig!.assetPath,
+            modelPath: _modelConfig.assetPath,
             task: YOLOTask.obb,
             controller: _controller,
             onResult: _onLiveResult,
@@ -480,10 +758,33 @@ class _ScanHomeState extends State<ScanHome> {
     if (!mounted || _tab != 0) return;
     final supportedResults = results
         .where(
-          (result) => _modelConfig?.denominationFor(result.className) != null,
+          (result) => _modelConfig.denominationFor(result.className) != null,
         )
         .toList(growable: false);
     setState(() => _liveResults = _liveSmoother.addFrame(supportedResults));
+  }
+
+  List<ScanReportDetection> _scanReportDetections(List<YOLOResult> results) {
+    final detections = <ScanReportDetection>[];
+    for (final result in results) {
+      final denomination = _modelConfig.denominationFor(result.className);
+      if (denomination == null) continue;
+      detections.add(
+        ScanReportDetection(
+          className: result.className,
+          confidence: result.confidence,
+          value: denomination.value,
+          angle: result.angle ?? 0,
+          boundingBox: [
+            result.normalizedBox.left,
+            result.normalizedBox.top,
+            result.normalizedBox.width,
+            result.normalizedBox.height,
+          ],
+        ),
+      );
+    }
+    return detections;
   }
 
   String _breakdown(List<YOLOResult> results) {
@@ -498,7 +799,7 @@ class _ScanHomeState extends State<ScanHome> {
     return counts.entries
         .map(
           (entry) =>
-              '${entry.value}× ₱${_moneyFormat.format(_modelConfig?.denominationFor(entry.key)?.value ?? 0)}',
+              '${entry.value}× ₱${_moneyFormat.format(_modelConfig.denominationFor(entry.key)?.value ?? 0)}',
         )
         .join(' · ');
   }
@@ -512,6 +813,7 @@ class _TotalBanner extends StatelessWidget {
     required this.itemCount,
     required this.runningTotal,
     required this.runningBreakdown,
+    required this.onExportReport,
     required this.showCurrentDetails,
     required this.showRunningDetails,
     required this.onToggleCurrentDetails,
@@ -525,6 +827,7 @@ class _TotalBanner extends StatelessWidget {
   final int itemCount;
   final double runningTotal;
   final String runningBreakdown;
+  final VoidCallback? onExportReport;
   final bool showCurrentDetails;
   final bool showRunningDetails;
   final VoidCallback onToggleCurrentDetails;
@@ -560,6 +863,7 @@ class _TotalBanner extends StatelessWidget {
             enabled: runningTotal > 0,
             onToggle: onToggleRunningDetails,
             onReset: runningTotal > 0 ? onResetRunningTotal : null,
+            onExport: onExportReport,
             color: colors.primaryContainer,
           ),
         ],
@@ -580,6 +884,7 @@ class _SummaryCard extends StatelessWidget {
     required this.onToggle,
     required this.color,
     this.onReset,
+    this.onExport,
   });
 
   final String title;
@@ -591,6 +896,7 @@ class _SummaryCard extends StatelessWidget {
   final bool enabled;
   final VoidCallback onToggle;
   final VoidCallback? onReset;
+  final VoidCallback? onExport;
   final Color color;
 
   @override
@@ -640,6 +946,13 @@ class _SummaryCard extends StatelessWidget {
                     tooltip: 'Reset running total',
                     onPressed: onReset,
                     icon: const Icon(Icons.restart_alt),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                if (onExport != null)
+                  IconButton(
+                    tooltip: 'Export and share scan report',
+                    onPressed: onExport,
+                    icon: const Icon(Icons.file_download_outlined),
                     visualDensity: VisualDensity.compact,
                   ),
               ],

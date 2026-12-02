@@ -1,9 +1,18 @@
 # PesoScan
 
-PesoScan is an Android Flutter app that recognizes Philippine peso bills and
+PesoScan is an Android Flutter app named **PesoScan** that recognizes Philippine peso bills and
 coins using local YOLO oriented bounding-box (OBB) inference. Images and camera
 frames are processed on the device; the app does not require a backend or
 network API for inference.
+
+The Android launcher uses the image in the repository root named
+`Philippine Currency Scanner Icon.png`. Generated density-specific launcher
+assets are stored under `app/android/app/src/main/res/mipmap-*`.
+
+At startup, Android shows a dark navy native splash, followed by a branded
+PesoScan loading screen while the active YOLO model is loaded once. The loading
+screen displays `Smart Philippine Currency Detection` and reports model
+initialization errors with a retry action.
 
 ## Repository layout
 
@@ -30,8 +39,8 @@ The Flutter project is in the `app` directory. Run Flutter commands from
 - An Android device or emulator
 - USB debugging enabled when using a physical device
 
-The app currently targets Android. iOS support is not configured as part of
-this project.
+The repository includes an iOS Runner scaffold, but only Android is currently
+documented and release-tested. iOS support has not been verified.
 
 ## Model requirements
 
@@ -39,10 +48,13 @@ The active model is selected in `assets/models/catalog.json`. The packaged
 PesoScan model is `assets/models/pesoscan-v7/model.tflite`. It is an OBB model
 with the following expected characteristics:
 
-- Input: `640 x 640 x 3`, RGB, BCHW
+- Input: `1024 x 1024 x 3`, RGB, BCHW
 - Output: raw OBB detections
 - Model task: oriented bounding box detection
 - Model path in the manifest: `assets/models/pesoscan-v7/model.tflite`
+
+The dimensions in the catalog document the model input; inference reads the
+input tensor dimensions from the `.tflite` model itself.
 
 Do not replace a model without updating its manifest. Denomination values are
 not hardcoded in the screen; they are read from the active model entry in
@@ -62,17 +74,14 @@ not hardcoded in the screen; they are read from the active model entry in
 | `20` | ₱20.00 |
 
 The model is already present in the repository at
-`app/assets/models/pesoscan-v7/model.tflite`. If it is missing in a new
-checkout, copy it before running Flutter:
-
-```powershell
-Copy-Item .\model.tflite .\app\assets\models\pesoscan-v7\model.tflite -Force
-```
+`app/assets/models/pesoscan-v7/model.tflite`. If it is missing from a
+checkout, restore the model from its original source or a backup; there is no
+root-level `model.tflite` copy in this repository.
 
 ### Adding a new model
 
 1. Create a new directory under `app/assets/models`, such as
-   `app/assets/models/pesoscan-v7`.
+   `app/assets/models/<new-model-id>`.
 2. Place the exported `.tflite` file there and name it `model.tflite`.
 3. Add a model object to `app/assets/models/catalog.json`.
 4. Set `activeModelId` to the new model ID.
@@ -100,6 +109,9 @@ The main runtime packages are:
 - `image_picker` for gallery selection
 - `permission_handler` for runtime permissions
 - `gal` for saving PNG files to the device gallery
+- `share_plus` for sharing report files through Android's share sheet
+- `path_provider` for report storage
+- `shared_preferences` for restoring the running total
 - `intl` for peso totals and denomination formatting
 
 ## Run on an Android device
@@ -182,6 +194,8 @@ capture or gallery scan:
 2. Choose **Add to Total** to add it to the accumulated amount.
 3. The app returns to live scanning so you can capture another image.
 4. Repeat until all bills and coins have been scanned.
+5. Use **Export & Share** beside **Running total** to export every scan added
+   to the running total.
 
 The current scan and running total are shown separately. A scan can only be
 added once until it is rescanned. Use the reset icon beside **Running total**
@@ -205,6 +219,21 @@ pesoscan_YYYYMMDD_HHMMSS.png
 ```
 
 They are saved in the `PesoScan` gallery album.
+
+Use **Export & Share** beside **Running total** to save a cumulative JSON and
+CSV report under the app's documents directory in `reports/`, then open
+Android's share sheet with both files. Choose an app or destination in the
+share sheet to send or save the files. The local copies remain in app storage.
+Each report includes the overall total and denomination counts, plus the
+timestamp and detailed detections for every scan added to the total. Report
+files use the format
+`peso_scan_YYYYMMDD_HHMMSS.json` and `.csv`; each report includes the scan
+detections, scan total, item count, and cumulative running total. Bounding
+boxes are normalized `[x, y, width, height]` values, and detection angles are
+in radians. Each scan timestamp is captured when the scan is made, so
+exporting later preserves the original scan time. If a running total was saved
+by an older app version, its amount is retained but its original detection
+details cannot be recovered; the report marks that history as incomplete.
 
 ## Development workflow
 
@@ -323,5 +352,6 @@ it from Android Studio or the Android Emulator command-line tools.
 ## License and model provenance
 
 Review the licenses for the Ultralytics Flutter plugin, the model, and any
-training data before redistributing the app. The `.pt` file is retained as a
-backup and is not loaded by the Flutter application.
+training data before redistributing the app. The Flutter app loads the
+`.tflite` model selected in `assets/models/catalog.json`; this repository does
+not contain a `.pt` backup.
